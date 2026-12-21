@@ -1,4 +1,4 @@
-"""Economy service: accounts, ledger, crates, purchases, inventory and match rewards.
+"""Economy service: accounts, ledger, crates, inventory and match rewards.
 
 Invariants (all enforced inside one database transaction per operation):
 * every balance change is a ledger row with a unique idempotency key, written together with the
@@ -6,14 +6,12 @@ Invariants (all enforced inside one database transaction per operation):
 * balances never go negative (CHECK constraints back up the application checks);
 * a crate opening with the same (user, idempotency key) returns the original result and never
   charges twice; rewards are drawn on the server with `secrets` and recorded with the roll;
-* real-money purchases require explicit confirmation and an adult confirmation, use a mock
-  provider in development, and never see card data.
+* there are no real-money purchases: diamonds and Game Points are earned only by playing.
 """
 
 from __future__ import annotations
 
 import hashlib
-import os
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -47,11 +45,6 @@ class EconomyError(Exception):
 
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
-
-
-def paid_random_crates_enabled() -> bool:
-    """Deployment switch for regions where paid random rewards are restricted."""
-    return os.environ.get("ARENIX_PAID_RANDOM_CRATES", "enabled").lower() != "disabled"
 
 
 # ---------------------------------------------------------------- catalog seeding
@@ -232,7 +225,6 @@ async def crate_listing(s: AsyncSession) -> list[dict[str, Any]]:
         await s.scalars(select(CrateDefinition).where(CrateDefinition.active).order_by(CrateDefinition.sort_order))
     ).all()
     out = []
-    paid_ok = paid_random_crates_enabled()
     for c in crates:
         rows = (
             await s.execute(
@@ -252,10 +244,6 @@ async def crate_listing(s: AsyncSession) -> list[dict[str, Any]]:
                 "currency": c.currency,
                 "price": c.price,
                 "table_version": c.table_version,
-                "available": c.currency == "game_points" or paid_ok,
-                "unavailable_reason": None
-                if c.currency == "game_points" or paid_ok
-                else "Paid random crates are unavailable in this region.",
                 "odds_by_rarity": [
                     {"rarity": r, "probability": by_rarity[r] / total} for r in catalog.RARITIES if r in by_rarity
                 ],
@@ -294,8 +282,6 @@ async def open_crate(
     crate = await s.get(CrateDefinition, crate_id)
     if crate is None or not crate.active:
         raise EconomyError("unknown_crate", "crate not found", 404)
-    if crate.currency == "diamonds" and not paid_random_crates_enabled():
-        raise EconomyError("region_restricted", "Paid random crates are unavailable in this region.", 451)
     entries = (
         await s.scalars(
             select(CrateRewardEntry).where(CrateRewardEntry.crate_id == crate_id).order_by(CrateRewardEntry.id)
@@ -342,63 +328,6 @@ async def open_crate(
     )
 
 
-# ---------------------------------------------------------------- purchases (mock provider)
-async def purchase_diamonds(
-    s: AsyncSession, user_id: int, pack_id: str, confirmed: bool, idempotency_key: str
-) -> dict[str, Any]:
-    pack = catalog.PACKS_BY_ID.get(pack_id)
-    if pack is None:
-        raise EconomyError("unknown_pack", "unknown diamond pack", 404)
-    if not confirmed:
-        raise EconomyError("confirmation_required", "explicit purchase confirmation is required")
-    if not (8 <= len(idempotency_key) <= 128):
-        raise EconomyError("bad_idempotency_key", "Idempotency-Key header (8-128 chars) is required")
-    profile = await _locked_profile(s, user_id)
-    if not profile.adult_confirmed:
-        raise EconomyError("age_restricted", "Purchases require confirming you are an adult.", 403)
-    # Mock payment provider: always "succeeds", records an order id, stores no payment details.
-    order_id = "mock_" + hashlib.sha256(f"{user_id}:{idempotency_key}".encode()).hexdigest()[:16]
-    tx = await _apply(
-        s,
-        profile,
-        "diamonds",
-        pack.diamonds,
-        "purchase",
-        f"purchase:{user_id}:{idempotency_key}",
-        "mock_order",
-        order_id,
-    )
-    return {
-        "order_id": order_id,
-        "pack_id": pack.id,
-        "diamonds": pack.diamonds,
-        "charged_usd_cents": pack.price_usd_cents,
-        "provider": "mock",
-        "balance": tx.balance_after,
-    }
-
-
-async def credit_paid_pack(
-    s: AsyncSession, user_id: int, pack_id: str, order_id: str, amount_paid_cents: int | None
-) -> dict[str, Any] | None:
-    """Credit a pack the payment provider has confirmed as paid. Idempotent on the provider order id.
-
-    Returns None (and credits nothing) when the user or pack no longer exists, or when the amount
-    paid does not match the pack price (a tampered or misconfigured checkout).
-    """
-    pack = catalog.PACKS_BY_ID.get(pack_id)
-    if pack is None or (amount_paid_cents is not None and amount_paid_cents != pack.price_usd_cents):
-        return None
-    if await s.get(PlayerProfile, user_id) is None:
-        return None
-    profile = await _locked_profile(s, user_id)
-    tx = await _apply(
-        s, profile, "diamonds", pack.diamonds, "purchase", f"stripe:{order_id}", "stripe_checkout", order_id
-    )
-    return {"user_id": user_id, "pack_id": pack.id, "diamonds": pack.diamonds, "balance": tx.balance_after}
-
-
-# ---------------------------------------------------------------- inventory
 async def inventory(s: AsyncSession, user_id: int) -> list[dict[str, Any]]:
     rows = (
         await s.execute(
@@ -474,7 +403,6 @@ async def profile_view(s: AsyncSession, user: User) -> dict[str, Any]:
             if a in catalog.ACHIEVEMENTS_BY_ID
         ],
         "equipped": p.equipped or {},
-        "adult_confirmed": p.adult_confirmed,
     }
 
 

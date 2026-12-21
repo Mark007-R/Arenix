@@ -60,27 +60,19 @@ def test_open_crate_over_http_is_idempotent(api: TestClient) -> None:
     assert [i["id"] for i in inv["items"]] == [first.json()["item"]["id"]]
 
 
-def test_purchase_flow_requires_confirmation_and_adult(api: TestClient) -> None:
+def test_no_real_money_store(api: TestClient) -> None:
+    """Diamonds are earned only by playing: there is no store, checkout or payment webhook."""
     h = guest(api)
-    packs = api.get("/api/store/packs").json()
-    assert packs["provider"] == "mock" and "nothing is charged" in packs["notice"]
+    assert api.get("/api/store/packs").status_code == 404
     hk = {**h, "Idempotency-Key": "buy-http-0001"}
     assert (
-        api.post("/api/store/purchases", headers=hk, json={"pack_id": "pack_small", "confirm": False}).json()["detail"][
-            "code"
-        ]
-        == "confirmation_required"
+        api.post("/api/store/purchases", headers=hk, json={"pack_id": "pack_small", "confirm": True}).status_code == 404
     )
     assert (
-        api.post("/api/store/purchases", headers=hk, json={"pack_id": "pack_small", "confirm": True}).status_code == 403
+        api.post("/api/store/checkout", headers=h, json={"pack_id": "pack_small", "confirm": True}).status_code == 404
     )
-    api.post("/api/players/me/age", headers=h, json={"is_adult": True})
-    r = api.post("/api/store/purchases", headers=hk, json={"pack_id": "pack_small", "confirm": True})
-    assert r.status_code == 200 and r.json()["diamonds"] == 100
-    r2 = api.post("/api/store/purchases", headers=hk, json={"pack_id": "pack_small", "confirm": True})
-    assert r2.json()["order_id"] == r.json()["order_id"]
-    assert api.get("/api/players/me/currencies", headers=h).json()["diamonds"] == 100
-    assert api.post("/api/crates/platinum/open", headers={**h, "Idempotency-Key": "plat-open-01"}).status_code == 200
+    assert api.post("/api/stripe/webhook", content=b"{}").status_code == 404
+    assert "payments" not in api.get("/api/config").json()
 
 
 def test_equip_and_loadout_reaches_room_seat(api: TestClient) -> None:

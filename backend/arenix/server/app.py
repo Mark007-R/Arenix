@@ -23,7 +23,6 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 from sqlalchemy import select
 
-from .. import payments
 from ..db.session import Database, database_from_env
 from ..economy import service as economy
 from ..engine.maps import available_maps, get_map
@@ -183,7 +182,6 @@ def create_app(db: Database | None | object = _FROM_ENV) -> FastAPI:
     app.state.register_limiter = RateLimiter(5, 60.0)
     app.state.login_limiter = RateLimiter(20, 60.0)
     app.state.login_failures = RateLimiter(auth_api.LOGIN_FAILURES_PER_EMAIL, 15 * 60.0)
-    app.state.checkout_limiter = RateLimiter(10, 60.0)
     app.include_router(economy_router)
     app.include_router(auth_api.router)
     app.include_router(social_api.router)
@@ -222,7 +220,14 @@ def create_app(db: Database | None | object = _FROM_ENV) -> FastAPI:
     # ------------------------------------------------------------------ REST
     @app.get("/api/config")
     async def client_config() -> dict[str, Any]:
-        return payments.public_config()
+        """Settings the web client needs; read at runtime so changing them needs no rebuild."""
+        donate = os.environ.get("ARENIX_DONATE_URL", "")
+        return {
+            # The game's only money option: an optional donation link. Only https links, since
+            # this ends up in an <a href> on every page.
+            "donate_url": donate if donate.startswith("https://") else None,
+            "contact_email": os.environ.get("ARENIX_CONTACT_EMAIL") or None,
+        }
 
     @app.get("/api/health")
     async def health() -> dict[str, str]:

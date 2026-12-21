@@ -44,7 +44,7 @@ function Rewards({ store }: { store: HudStore }) {
   if (!rewards) return null;
   return (
     <div className="mt-4 border-[1.5px] border-gold bg-well p-3 text-sm" role="status">
-      <div className="font-bold text-gold">+{rewards.game_points} Game Points · Level {rewards.level}</div>
+      <div className="font-bold text-gold">+{rewards.game_points} Game Points · +{rewards.diamonds ?? 0} 💎 · Level {rewards.level}</div>
       {rewards.achievements.map((a) => (
         <div key={a.id} className="text-leaf">🏆 {a.name} (+{a.game_points} GP{a.diamonds ? `, +${a.diamonds} 💎` : ""})</div>
       ))}
@@ -179,7 +179,7 @@ export function ResultModal({ store, actions }: { store: HudStore; actions: Reac
         {rewards && (
           <div className="mt-4 border-[1.5px] border-gold bg-well p-3 text-sm" role="status">
             <div className="font-bold text-gold">
-              +{rewards.game_points} Game Points · Level {rewards.level}
+              +{rewards.game_points} Game Points · +{rewards.diamonds ?? 0} 💎 · Level {rewards.level}
             </div>
             {rewards.achievements.map((a) => (
               <div key={a.id} className="text-leaf">

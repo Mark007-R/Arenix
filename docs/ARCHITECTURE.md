@@ -8,7 +8,7 @@ contestants share one simulation. Everything below says which parts **exist toda
 
 1. **The server is the only source of truth.** Clients and agents send *intents* (a movement
    direction, "interact with X"). The engine checks them (range, cooldown, capacity, phase) and
-   only then changes state. Mission outcomes, rewards and purchases are never decided by a client.
+   only then changes state. Mission outcomes and rewards are never decided by a client.
 2. **The engine is pure.** `backend/arenix/engine` imports no web framework, database or LLM
    SDK. It is deterministic given a map, a seed and an input sequence, which makes it testable
    and replayable.
@@ -279,8 +279,8 @@ draw. Milestone 1 keeps everything in memory, and no persistence is claimed.
 
 ## Economy (planned, Milestone 5)
 
-Game Points (earned) buy Bronze, Silver and Gold crates. Diamonds (premium, mock payments in
-development) buy Platinum and Diamond crates. Reward tables and odds are configured on the
-server and shown before every opening. Rewards come from `secrets`-based randomness on the
-server and are written to an audit log. Rewards are cosmetic only. Paid random crates can be
-turned off per region in favour of direct purchase.
+Game Points buy Bronze, Silver and Gold crates. Diamonds buy Platinum and Diamond crates. Both
+are earned only by playing (match rewards and achievements); nothing is sold for real money.
+Reward tables and odds are configured on the server and shown before every opening. Rewards
+come from `secrets`-based randomness on the server and are written to an audit log. Rewards are
+cosmetic only.

@@ -51,6 +51,7 @@ jobs:
           curl -fs localhost:8000/ | grep -q ARENIX
           curl -fs localhost:8000/leaderboard/ > /dev/null
           test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/room/ABC123)" = "308"
-          curl -fs localhost:8000/api/config | grep -q '"payments":"off"'
+          curl -fs localhost:8000/api/config | grep -q '"donate_url"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/api/store/packs)" = "404"
       - if: failure()
         run: docker logs arenix

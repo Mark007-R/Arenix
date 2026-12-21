@@ -25,7 +25,7 @@ export default function Terms() {
       <ul>
         <li>Game Points, Diamonds and items are cosmetic and have no real-world value. They can&apos;t be exchanged for money.</li>
         <li>Crate odds are always shown before you open one.</li>
-        <li>Purchases are final except where the law gives you a right to a refund.</li>
+        <li>Nothing in the game is for sale: Game Points, Diamonds and items are earned only by playing.</li>
       </ul>
       <h2>The service</h2>
       <p>

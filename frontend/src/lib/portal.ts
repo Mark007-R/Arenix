@@ -6,8 +6,8 @@
  * ad break between matches; the launcher answers when the break is over. Outside a portal every
  * call here does nothing.
  *
- * Portal rules also forbid outside payments and links, so donations and the diamond store hide
- * themselves when `onPortal()` is true.
+ * Portal rules also forbid outside payments and links, so the donation link hides itself when
+ * `onPortal()` is true.
  */
 
 export type Portal = "crazygames" | "poki" | "itch";

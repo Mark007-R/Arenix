@@ -1,4 +1,4 @@
-"""Server-side economy configuration: cosmetics, crates, drop weights, prices, packs, rewards.
+"""Server-side economy configuration: cosmetics, crates, drop weights, prices, rewards.
 
 Everything the client shows about prices and odds is served from here via the API; the frontend
 hardcodes none of it. Crates grant cosmetics only — no item affects gameplay.
@@ -136,22 +136,6 @@ CRATES: list[Crate] = [
 CRATES_BY_ID = {c.id: c for c in CRATES}
 
 
-@dataclass(frozen=True)
-class DiamondPack:
-    id: str
-    diamonds: int
-    price_usd_cents: int
-    label: str
-
-
-# Development uses a mock payment provider: no card data is collected or stored, nothing is charged.
-DIAMOND_PACKS = [
-    DiamondPack("pack_small", 100, 99, "Pouch of Diamonds"),
-    DiamondPack("pack_medium", 550, 499, "Chest of Diamonds"),
-    DiamondPack("pack_large", 1200, 999, "Vault of Diamonds"),
-]
-PACKS_BY_ID = {p.id: p for p in DIAMOND_PACKS}
-
 # ---------------------------------------------------------------- progression
 STARTING_GAME_POINTS = 150  # enough for a first Bronze crate without grinding
 
@@ -160,6 +144,11 @@ def match_reward(score: int, winner: bool, alive: bool) -> int:
     """Game Points for one match. Generous enough that no one needs to pay to progress."""
     points = 25 + score // 8 + (100 if winner else 0) + (20 if alive else 0)
     return min(points, 400)
+
+
+def match_diamonds(winner: bool) -> int:
+    """Diamonds for one match. Diamonds are earned only by playing; they cannot be bought."""
+    return 5 if winner else 1
 
 
 def level_for_xp(xp: int) -> int:

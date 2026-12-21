@@ -40,23 +40,14 @@ where it is enforced or tested. Open items are listed at the end.
 | Overspending through races | `SELECT … FOR UPDATE` on the profile; CHECK constraints forbid negative balances | `test_concurrent_openings_cannot_overspend`, `test_database_rejects_negative_balances` |
 | Client-chosen rewards | Server-side `secrets.randbelow`; the roll and reward-table version are stored per opening; exact odds are verified over all 10 000 rolls | `test_pick_index_assigns_each_entry_exactly_its_weight` |
 | Hidden or wrong odds | Weights must sum to exactly 10 000 basis points (validated at seed time); every item's probability is served by the API and shown before opening | `test_catalog_odds_sum_exactly`, `test_listing_shows_probabilities_that_sum_to_one` |
-| Unconsented real-money purchases | `confirm: true` is required, plus an adult confirmation and an idempotency key. The provider is a mock that stores no payment data. | `test_mock_purchase_requires_confirmation_and_adult_and_is_idempotent` |
-| Regional restrictions | `ARENIX_PAID_RANDOM_CRATES=disabled` makes Diamond-priced crates unavailable (HTTP 451) | `test_paid_random_crates_can_be_disabled_by_region` |
+| Real-money purchases | None exist: there is no store, checkout or payment webhook, and currencies are earned only by playing | `test_no_real_money_store` |
 | Tampering with history | `game_events` UPDATE and DELETE are blocked by a database trigger | `test_persist_match_awards_once_and_event_log_is_append_only` |
 
-## Payments (Stripe)
+## Payments
 
-* Card details never touch ARENIX: buyers pay on Stripe's hosted Checkout page.
-* Diamonds are credited only from the webhook (`POST /api/stripe/webhook`). Each delivery must
-  carry a valid `Stripe-Signature` (HMAC-SHA256 with `STRIPE_WEBHOOK_SECRET`, timestamp within
-  5 minutes against replays). The amount paid must equal the pack price. Crediting is idempotent
-  on the Checkout Session id, so retries never double-credit. Tests:
-  `test_webhook_credits_once_and_only_when_signed_and_paid`, `test_signature_verification`.
-* Checkout requires a registered (non-guest) account, an adult confirmation and an explicit
-  confirmation, and is rate-limited per user. When Stripe is on, the mock purchase endpoint is
-  closed; in production without Stripe (`ARENIX_PRODUCTION=1`) the store is off.
-* Secret keys live only in the host's environment variables; `/api/config` exposes only the
-  payment mode, the donation link (https only) and the contact email.
+* The game sells nothing and never handles payment details. The only money option is an
+  optional donation link to an outside site.
+* `/api/config` exposes only the donation link (https only) and the contact email.
 
 ## Abuse limits
 
@@ -90,7 +81,4 @@ When `ARENIX_ADMIN_TOKEN` is set, starting experiments requires it.
 * **OAuth sign-in** (Google, GitHub) needs client ids from the deployer.
 * **Persistent bans:** moderators can review reports, but there is no ban list yet.
 * **Rate limits** are in-memory per process. Behind several processes, use a shared store.
-* **Payments:** refunds are handled in the Stripe dashboard and do not yet claw back diamonds;
-  there are no spending limits; paid random rewards still need a regional compliance review
-  (`ARENIX_PAID_RANDOM_CRATES=disabled` where needed).
 * **Transport:** run behind TLS (wss/https) in production. Nothing here terminates TLS.

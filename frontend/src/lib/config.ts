@@ -1,14 +1,13 @@
 import { useSyncExternalStore } from "react";
 import { apiUrl } from "@/game/net/client";
 
-/** Server-side settings read at runtime (so changing a link needs no rebuild). */
+/** Server-side settings read at runtime (so changing a link needs no rebuild). The donation link is the game's only money option. */
 export interface ClientConfig {
-  payments: "stripe" | "mock" | "off";
   donate_url: string | null;
   contact_email: string | null;
 }
 
-const FALLBACK: ClientConfig = { payments: "off", donate_url: null, contact_email: null };
+const FALLBACK: ClientConfig = { donate_url: null, contact_email: null };
 let current: ClientConfig = FALLBACK;
 let loading: Promise<void> | null = null;
 const listeners = new Set<() => void>();

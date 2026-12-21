@@ -16,8 +16,6 @@ export interface CrateDTO {
   name: string;
   currency: "game_points" | "diamonds";
   price: number;
-  available: boolean;
-  unavailable_reason: string | null;
   odds_by_rarity: { rarity: Rarity; probability: number }[];
   items: ItemDTO[];
 }
@@ -35,7 +33,6 @@ export interface Profile {
   shrines_awakened: number;
   achievements: { id: string; name: string; description: string }[];
   equipped: Record<string, string | null>;
-  adult_confirmed: boolean;
 }
 
 export const RARITY_COLOR: Record<Rarity, string> = {

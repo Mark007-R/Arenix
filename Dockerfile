@@ -20,6 +20,6 @@ COPY backend/alembic.ini ./
 RUN uv sync --frozen --no-dev
 COPY --from=web /web/out ./site
 COPY deploy/start.sh ./start.sh
-ENV ARENIX_STATIC_DIR=/app/site ARENIX_PRODUCTION=1 PORT=8000
+ENV ARENIX_STATIC_DIR=/app/site PORT=8000
 EXPOSE 8000
 CMD ["sh", "start.sh"]

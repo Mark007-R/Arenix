@@ -162,6 +162,8 @@ async def _award(s: AsyncSession, uid: int, match: Match, st: dict[str, Any], wo
     profile: PlayerProfile = await _locked_profile(s, uid)
     points = catalog.match_reward(st["score"], won, st["alive"])
     await _apply(s, profile, "game_points", points, "match_reward", f"match:{match.id}:{uid}", "match", match.id)
+    diamonds = catalog.match_diamonds(won)
+    await _apply(s, profile, "diamonds", diamonds, "match_reward", f"match_d:{match.id}:{uid}", "match", match.id)
     profile.xp += points
     profile.level = catalog.level_for_xp(profile.xp)
     profile.matches_played += 1
@@ -191,6 +193,7 @@ async def _award(s: AsyncSession, uid: int, match: Match, st: dict[str, Any], wo
     await s.flush()
     return {
         "game_points": points,
+        "diamonds": diamonds,
         "xp": points,
         "level": profile.level,
         "achievements": earned,

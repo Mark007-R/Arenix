@@ -243,6 +243,7 @@ export interface RewardsMsg {
   type: "rewards";
   match_id: string;
   game_points: number;
+  diamonds: number;
   xp: number;
   level: number;
   achievements: { id: string; name: string; game_points: number; diamonds: number }[];

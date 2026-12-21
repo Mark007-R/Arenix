@@ -114,18 +114,15 @@ Legend: ✅ done and tested · 🟡 partial · ⬜ not started
 - ✅ Opening: explicit confirmation; `secrets.randbelow` on the server; idempotent per
   `Idempotency-Key`; records the roll and reward-table version; duplicates convert to Game Points
   by rarity. Tested: exact odds over all 10 000 rolls, concurrent overspend, concurrent same-key.
-- ✅ Diamonds: mock purchase provider with clear real-money prices, explicit confirmation and an
-  adult confirmation; no payment data is ever collected. Paid random crates can be disabled per
-  deployment (`ARENIX_PAID_RANDOM_CRATES=disabled`).
+- ✅ Diamonds: earned only by playing (💎 1 per match, 💎 5 per win, plus achievements). Nothing
+  is sold for real money and no payment data is ever collected.
 - ✅ Cosmetics: 10 skins, 5 hats, 4 chat packs, 2 effects, all original and cosmetic only. They are
   loaded server-side into room seats, visible to everyone in lobbies and matches, and chat packs
   unlock extra validated quick-chat phrases.
 - ✅ UI: collection page (crates with full odds, confirmation, skippable reveal that respects
-  reduced motion, inventory and equip, store, history) and rewards on the results screen
+  reduced motion, inventory and equip, history) and rewards on the results screen
 - 🟡 Events are persisted when a match *ends*. A server crash mid-match loses that match (no
   incremental event persistence yet).
-- ⬜ Real payment provider, regional detection and direct-purchase shop (for regions where paid
-  random crates are disabled), parental controls and spending limits beyond the adult check
 
 ## Milestone 6: Agent Lab ✅
 - ✅ Match list (live rooms and persisted matches). While a match is live, only public
@@ -159,7 +156,7 @@ Legend: ✅ done and tested · 🟡 partial · ⬜ not started
   breaker (Milestone 4)
 - ✅ Deployment notes and a security review checklist (`docs/DEPLOYMENT.md`, `docs/SECURITY.md`)
 - ⬜ LLM benchmark runs (need API credentials and budget)
-- ⬜ Horizontal scaling, incremental event persistence, real payments
+- ⬜ Horizontal scaling, incremental event persistence
 
 ## Milestone 8: Impostor mode ✅ (rule-based AI; the default for rooms and practice)
 - ✅ Hidden roles: one impostor (two from 7 players), each learns only their own role; impostors
@@ -227,8 +224,7 @@ Legend: ✅ done and tested · 🟡 partial · ⬜ not started
   and a cream "drafting table" UI theme across every screen. The Milestone 1 pixel art is retired
 - ✅ Release tooling: one deployable container (`Dockerfile`, static web client served by the
   game server, migrations on start), a Render Blueprint (`render.yaml`) for the free plan with
-  Neon, runtime settings (`/api/config`), a Ko-fi-style donation button, real diamond packs via
-  Stripe Checkout with a signed, idempotent webhook (18+, registered accounts only; the mock store
-  is off in production), and a portal launcher with ad breaks between matches for CrazyGames, Poki
+  Neon, runtime settings (`/api/config`), a donation link (the only money option; nothing in
+  the game is sold), and a portal launcher with ad breaks between matches for CrazyGames, Poki
   and itch.io. Step-by-step guide: [RELEASE.md](RELEASE.md)
-- ⬜ Going live needs the owner's accounts (Render, Neon, Ko-fi, Stripe, portals): see RELEASE.md
+- ⬜ Going live needs the owner's accounts (Render, Neon, a donation page, portals): see RELEASE.md

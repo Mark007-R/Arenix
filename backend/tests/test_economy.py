@@ -254,49 +254,6 @@ def test_duplicates_are_refunded_in_game_points() -> None:
     run(body)
 
 
-def test_paid_random_crates_can_be_disabled_by_region(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("ARENIX_PAID_RANDOM_CRATES", "disabled")
-
-    async def body(db: Database) -> None:
-        uid = await new_user(db, diamonds=500)
-        with pytest.raises(EconomyError) as e:
-            async with db.sessions.begin() as s:
-                await service.open_crate(s, uid, "diamond", "region-key-01")
-        assert e.value.status == 451
-        async with db.sessions() as s:
-            listing = {c["id"]: c for c in await service.crate_listing(s)}
-        assert not listing["diamond"]["available"] and listing["bronze"]["available"]
-        async with db.sessions.begin() as s:
-            await service.open_crate(s, uid, "bronze", "region-key-02")  # free-currency crates still work
-
-    run(body)
-
-
-# ------------------------------------------------------------------ purchases
-def test_mock_purchase_requires_confirmation_and_adult_and_is_idempotent() -> None:
-    async def body(db: Database) -> None:
-        uid = await new_user(db)
-        with pytest.raises(EconomyError) as e:
-            async with db.sessions.begin() as s:
-                await service.purchase_diamonds(s, uid, "pack_small", False, "buy-key-0001")
-        assert e.value.code == "confirmation_required"
-        with pytest.raises(EconomyError) as e:
-            async with db.sessions.begin() as s:
-                await service.purchase_diamonds(s, uid, "pack_small", True, "buy-key-0001")
-        assert e.value.code == "age_restricted"
-        async with db.sessions.begin() as s:
-            p = await s.get(PlayerProfile, uid)
-            assert p is not None
-            p.adult_confirmed = True
-        for _ in range(2):
-            async with db.sessions.begin() as s:
-                r = await service.purchase_diamonds(s, uid, "pack_small", True, "buy-key-0001")
-        assert r["provider"] == "mock" and r["diamonds"] == 100
-        assert await balances(db, uid) == (catalog.STARTING_GAME_POINTS, 100)
-
-    run(body)
-
-
 # ------------------------------------------------------------------ inventory
 def test_equip_requires_ownership_and_matching_slot() -> None:
     async def body(db: Database) -> None:
@@ -341,13 +298,16 @@ def test_persist_match_awards_once_and_event_log_is_append_only(emerald: GameMap
         async with db.sessions.begin() as s:
             again = await persist_match(s, m, None, "ROOM01", {"p1": uid})
         assert again == {}
-        gp, _ = await balances(db, uid)
+        gp, diamonds = await balances(db, uid)
         expected = (
             catalog.STARTING_GAME_POINTS
             + rewards[uid]["game_points"]
             + sum(a["game_points"] for a in rewards[uid]["achievements"])
         )
         assert gp == expected
+        # Diamonds are earned by playing (never bought), and awarded once per match.
+        assert rewards[uid]["diamonds"] >= catalog.match_diamonds(False)
+        assert diamonds == rewards[uid]["diamonds"] + sum(a["diamonds"] for a in rewards[uid]["achievements"])
         async with db.sessions() as s:
             seqs = (
                 await s.scalars(

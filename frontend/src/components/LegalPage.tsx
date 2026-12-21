@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useConfig } from "@/lib/config";
 
-export const UPDATED = "26 October 2026";
+export const UPDATED = "21 December 2026";
 
 /** The contact address set on the server (ARENIX_CONTACT_EMAIL). */
 export function Contact() {

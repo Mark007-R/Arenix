@@ -3,8 +3,8 @@
 **The simple way: one service.** The root `Dockerfile` builds the web client as static files and
 serves them from the game server, so a single container runs everything (pages, API, WebSockets,
 migrations on start). `render.yaml` deploys it to Render's free plan; pair it with a free Neon
-database. Follow [RELEASE.md](RELEASE.md) for the step-by-step guide, including donations,
-Stripe and game portals.
+database. Follow [RELEASE.md](RELEASE.md) for the step-by-step guide, including the donation link
+and game portals.
 
 **Or two services**, as used by `docker-compose.yml` for local development:
 
@@ -31,7 +31,6 @@ docker compose up --build    # db → migrate → backend (heuristic AI strategi
    * `ARENIX_AGENT_PROVIDER=off|heuristic|anthropic`. For `anthropic`, also set
      `ANTHROPIC_API_KEY`, and review `ARENIX_AGENT_MAX_COST_USD_PER_MATCH` and
      `ARENIX_AGENT_MODEL` (see the cost note in the README).
-   * `ARENIX_PAID_RANDOM_CRATES=disabled` in regions where paid random rewards are restricted
 3. **Frontend build arg:** `NEXT_PUBLIC_ARENIX_WS=wss://your-backend.example`. HTTP API calls use
    the same host over https.
 4. **TLS:** terminate TLS at your load balancer or platform. Serve the backend over `wss://` and

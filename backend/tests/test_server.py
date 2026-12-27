@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from arenix.server.app import create_app
+from arenix.server.app import create_app, donate_link
 
 
 @pytest.fixture
@@ -215,3 +215,25 @@ def test_experiments_require_admin_token_when_configured(monkeypatch: pytest.Mon
         assert (
             c.post("/api/experiments", json=body, headers={"Authorization": "Bearer s3cret-admin"}).status_code == 202
         )
+
+
+@pytest.mark.parametrize(
+    ("url", "shown"),
+    [
+        ("https://ko-fi.com/arenix", "https://ko-fi.com/arenix"),
+        ("  https://buymeacoffee.com/arenix ", "https://buymeacoffee.com/arenix"),
+        ("http://ko-fi.com/arenix", None),
+        ("javascript:alert(1)", None),
+        ("", None),
+        ("https://donate.stripe.com/test_aFadR90zX1Gt", None),
+        ("https://buy.stripe.com/test_abc", None),
+        ("https://donate.stripe.com/aFadR90zX1Gt", "https://donate.stripe.com/aFadR90zX1Gt"),
+    ],
+)
+def test_donate_link_only_shows_real_https_pages(url: str, shown: str | None) -> None:
+    assert donate_link(url) == shown
+
+
+def test_config_hides_test_payment_link(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ARENIX_DONATE_URL", "https://donate.stripe.com/test_aFadR90zX1Gt")
+    assert TestClient(create_app()).get("/api/config").json()["donate_url"] is None

@@ -221,11 +221,8 @@ def create_app(db: Database | None | object = _FROM_ENV) -> FastAPI:
     @app.get("/api/config")
     async def client_config() -> dict[str, Any]:
         """Settings the web client needs; read at runtime so changing them needs no rebuild."""
-        donate = os.environ.get("ARENIX_DONATE_URL", "")
         return {
-            # The game's only money option: an optional donation link. Only https links, since
-            # this ends up in an <a href> on every page.
-            "donate_url": donate if donate.startswith("https://") else None,
+            "donate_url": donate_link(os.environ.get("ARENIX_DONATE_URL", "")),
             "contact_email": os.environ.get("ARENIX_CONTACT_EMAIL") or None,
         }
 
@@ -630,6 +627,22 @@ def create_app(db: Database | None | object = _FROM_ENV) -> FastAPI:
 
     mount_site(app)
     return app
+
+
+# Stripe test-mode links ("…/test_…") look real but can never take a payment.
+_TEST_PAYMENT_LINK = re.compile(r"^https://(donate|buy)\.stripe\.com/test_", re.IGNORECASE)
+
+
+def donate_link(url: str) -> str | None:
+    """The game's only money option: an optional donation link, shown on every page.
+
+    Only https links are allowed (it ends up in an <a href>), and payment test links are hidden so
+    players are never sent to a page that can't accept a real donation.
+    """
+    url = url.strip()
+    if not url.startswith("https://") or _TEST_PAYMENT_LINK.match(url):
+        return None
+    return url
 
 
 def mount_site(app: FastAPI) -> None:

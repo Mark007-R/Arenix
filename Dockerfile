@@ -20,6 +20,9 @@ COPY backend/alembic.ini ./
 RUN uv sync --frozen --no-dev
 COPY --from=web /web/out ./site
 COPY deploy/start.sh ./start.sh
+# Run as an unprivileged user: a bug in the server can't then change the image or the system.
+RUN useradd --system --uid 10001 --no-create-home arenix
+USER arenix
 ENV ARENIX_STATIC_DIR=/app/site PORT=8000
 EXPOSE 8000
 CMD ["sh", "start.sh"]

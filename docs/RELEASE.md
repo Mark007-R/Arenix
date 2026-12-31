@@ -70,7 +70,8 @@ The donation link is the game's only money option.
 3. On Render, set `ARENIX_DONATE_URL` to that link and save.
 
 A **☕ Support ARENIX** button then appears on the home page and on the end-of-match screen.
-Changing the link needs no rebuild. Only `https://` links are shown. The button is hidden
+Changing the link needs no rebuild. Only `https://` links are shown, and payment *test* links
+(such as `https://donate.stripe.com/test_…`) are hidden, because they can't take real money. The button is hidden
 automatically on game portals, whose rules forbid outside payment links.
 
 ## 4. Game portals: ads (CrazyGames, Poki, itch.io)
